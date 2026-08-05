@@ -10,7 +10,8 @@ const storage = multer.diskStorage({
   destination: path.join(__dirname, '../../storage'),
   filename: (req, file, cb) => {
     const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}-${file.originalname}`);
+    // Usa apenas o timestamp e número aleatório como nome do arquivo para evitar path injection.
+    cb(null, unique);
   },
 });
 

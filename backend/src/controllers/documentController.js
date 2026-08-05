@@ -2,6 +2,8 @@
 const path = require('path');
 const documentService = require('../services/documentService');
 
+const STORAGE_DIR = path.join(__dirname, '../../storage');
+
 function upload(req, res) {
   if (!req.file) {
     return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
@@ -25,7 +27,9 @@ function download(req, res) {
   if (!document) {
     return res.status(404).json({ error: 'Documento não encontrado.' });
   }
-  return res.download(document.path, document.originalName);
+  // Constrói o caminho a partir do diretório de armazenamento e do nome gerado pelo servidor.
+  const filePath = path.join(STORAGE_DIR, document.storedName);
+  return res.download(filePath, document.originalName);
 }
 
 module.exports = { upload, list, download };
