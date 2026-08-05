@@ -16,7 +16,12 @@ function list(req, res) {
 }
 
 function download(req, res) {
-  const document = documentService.getDocument(req.params.id);
+  const { id } = req.params;
+  // Valida que o id tem formato UUID para evitar path injection.
+  if (!/^[0-9a-f-]{36}$/.test(id)) {
+    return res.status(404).json({ error: 'Documento não encontrado.' });
+  }
+  const document = documentService.getDocument(id);
   if (!document) {
     return res.status(404).json({ error: 'Documento não encontrado.' });
   }
