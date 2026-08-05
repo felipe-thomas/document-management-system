@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-export default function UploadComponent({ onUpload, isUploading }) {
+export default function UploadComponent({ owner, onOwnerChange, onUpload, isUploading }) {
   const [selectedFile, setSelectedFile] = useState(null);
 
   const handleFileChange = (event) => {
@@ -11,11 +11,11 @@ export default function UploadComponent({ onUpload, isUploading }) {
   const handleSubmit = async (event) => {
     event.preventDefault();
 
-    if (!selectedFile || isUploading) {
+    if (!selectedFile || isUploading || !owner.trim()) {
       return;
     }
 
-    await onUpload(selectedFile);
+    await onUpload(selectedFile, owner);
     setSelectedFile(null);
     event.target.reset();
   };
@@ -24,8 +24,16 @@ export default function UploadComponent({ onUpload, isUploading }) {
     <section>
       <h2>Enviar documento</h2>
       <form onSubmit={handleSubmit}>
+        <input
+          type="text"
+          value={owner}
+          onChange={(event) => onOwnerChange(event.target.value)}
+          placeholder="Owner"
+          maxLength={120}
+          disabled={isUploading}
+        />
         <input type="file" onChange={handleFileChange} disabled={isUploading} />
-        <button type="submit" disabled={!selectedFile || isUploading}>
+        <button type="submit" disabled={!selectedFile || isUploading || !owner.trim()}>
           {isUploading ? 'Enviando...' : 'Upload'}
         </button>
       </form>

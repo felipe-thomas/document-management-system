@@ -5,6 +5,7 @@ import { downloadDocument, listDocuments, uploadDocument } from './services/docu
 
 export default function App() {
   const [documents, setDocuments] = useState([]);
+  const [owner, setOwner] = useState('anonymous');
   const [isLoading, setIsLoading] = useState(true);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -13,7 +14,7 @@ export default function App() {
     setIsLoading(true);
 
     try {
-      const fetchedDocuments = await listDocuments();
+      const fetchedDocuments = await listDocuments(owner);
       setDocuments(fetchedDocuments);
       setErrorMessage('');
     } catch (error) {
@@ -21,17 +22,17 @@ export default function App() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [owner]);
 
   useEffect(() => {
     loadDocuments();
   }, [loadDocuments]);
 
-  const handleUpload = async (file) => {
+  const handleUpload = async (file, currentOwner) => {
     setIsUploading(true);
 
     try {
-      await uploadDocument(file);
+      await uploadDocument(file, currentOwner);
       await loadDocuments();
       setErrorMessage('');
     } catch (error) {
@@ -43,7 +44,7 @@ export default function App() {
 
   const handleDownload = async (documentId, filename) => {
     try {
-      await downloadDocument(documentId, filename);
+      await downloadDocument(documentId, filename, owner);
       setErrorMessage('');
     } catch (error) {
       setErrorMessage(error.message);
@@ -55,7 +56,12 @@ export default function App() {
       <h1>Document Management System</h1>
       {errorMessage && <p style={{ color: '#b42318' }}>{errorMessage}</p>}
 
-      <UploadComponent onUpload={handleUpload} isUploading={isUploading} />
+      <UploadComponent
+        owner={owner}
+        onOwnerChange={setOwner}
+        onUpload={handleUpload}
+        isUploading={isUploading}
+      />
       <DocumentList documents={documents} isLoading={isLoading} onDownload={handleDownload} />
     </main>
   );

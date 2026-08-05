@@ -12,6 +12,7 @@
 
 const express = require('express');
 const documentsRouter = require('./routes/documents.routes');
+const HttpError = require('./errors/http-error');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -26,14 +27,24 @@ app.get('/health', (req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
+  if (error && error.code === 'LIMIT_FILE_SIZE') {
+    error = new HttpError(413, 'FILE_TOO_LARGE', 'Arquivo acima do limite configurado.');
+  }
+
   const statusCode = error.statusCode || 500;
+  const errorCode = error.errorCode || (statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'BAD_REQUEST');
+  const message = statusCode >= 500 ? 'Erro interno do servidor' : error.message;
+  const details = error.details || null;
 
   if (statusCode >= 500) {
     console.error(error);
   }
 
   res.status(statusCode).json({
-    error: statusCode === 500 ? 'Erro interno do servidor' : error.message,
+    statusCode,
+    error: errorCode,
+    message,
+    details,
   });
 });
 

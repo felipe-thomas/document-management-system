@@ -3,6 +3,11 @@ const path = require('path');
 class DocumentsRepository {
   constructor() {
     this.documents = [];
+    this.storageDirectory = path.resolve(
+      __dirname,
+      '../../',
+      process.env.STORAGE_DIR || 'storage'
+    );
   }
 
   saveDocument(metadata) {
@@ -19,7 +24,21 @@ class DocumentsRepository {
   }
 
   getFilePath(storedFilename) {
-    return path.resolve(__dirname, '../../storage', storedFilename);
+    const safeFilename = path.basename(storedFilename || '');
+    const absolutePath = path.resolve(this.storageDirectory, safeFilename);
+
+    if (!absolutePath.startsWith(`${this.storageDirectory}${path.sep}`)) {
+      const error = new Error('Caminho de arquivo inválido');
+      error.statusCode = 400;
+      error.errorCode = 'INVALID_FILE_PATH';
+      throw error;
+    }
+
+    return absolutePath;
+  }
+
+  getStorageDirectory() {
+    return this.storageDirectory;
   }
 }
 

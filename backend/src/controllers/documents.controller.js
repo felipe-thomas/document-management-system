@@ -1,13 +1,20 @@
 const documentsService = require('../services/documents.service');
+const HttpError = require('../errors/http-error');
+
+function resolveOwnerFromRequest(req) {
+  const bodyOwner = req.body && typeof req.body.owner === 'string' ? req.body.owner : '';
+  const headerOwner = req.header('x-user-id') || '';
+  return bodyOwner || headerOwner;
+}
 
 class DocumentsController {
   uploadDocument(req, res, next) {
     try {
       if (!req.file) {
-        return res.status(400).json({ error: 'Arquivo é obrigatório' });
+        throw new HttpError(400, 'FILE_REQUIRED', 'Arquivo é obrigatório.');
       }
 
-      const owner = req.header('x-user-id') || 'anonymous';
+      const owner = resolveOwnerFromRequest(req);
       const document = documentsService.createDocument(req.file, owner);
 
       return res.status(201).json(document);
@@ -18,8 +25,9 @@ class DocumentsController {
 
   listDocuments(req, res, next) {
     try {
-      const documents = documentsService.listDocuments();
-      return res.json(documents);
+      const owner = req.header('x-user-id');
+      const payload = documentsService.listDocuments(owner);
+      return res.json(payload);
     } catch (error) {
       return next(error);
     }
@@ -28,7 +36,8 @@ class DocumentsController {
   downloadDocument(req, res, next) {
     try {
       const { id } = req.params;
-      const downloadPayload = documentsService.getDownloadPayload(id);
+      const owner = req.header('x-user-id');
+      const downloadPayload = documentsService.getDownloadPayload(id, owner);
 
       return res.download(downloadPayload.filePath, downloadPayload.downloadName, (error) => {
         if (error) {
