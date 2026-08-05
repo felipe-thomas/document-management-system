@@ -79,20 +79,33 @@ test('GET /health responde status ok', async () => {
   }
 });
 
-test('fluxo principal de upload, listagem por owner e download funciona', async () => {
+test('POST /upload cria documento e retorna metadados públicos', async () => {
+  const context = await createTestServer();
+
+  try {
+    const uploadResponse = await uploadDocument(context.baseUrl, 'user-123', 'primeiro', 'a.txt');
+    const uploadPayload = await uploadResponse.json();
+
+    assert.strictEqual(uploadResponse.status, 201);
+    assert.ok(uploadPayload.id);
+    assert.strictEqual(uploadPayload.owner, 'user-123');
+    assert.strictEqual(uploadPayload.originalName, 'a.txt');
+    assert.strictEqual(Object.hasOwn(uploadPayload, 'storedName'), false);
+  } finally {
+    await context.close();
+  }
+});
+
+test('GET /documents lista apenas documentos do owner informado', async () => {
   const context = await createTestServer();
 
   try {
     const firstUploadResponse = await uploadDocument(context.baseUrl, 'user-123', 'primeiro', 'a.txt');
     const firstUploadPayload = await firstUploadResponse.json();
-    assert.strictEqual(firstUploadResponse.status, 201);
-    assert.ok(firstUploadPayload.id);
-    assert.strictEqual(firstUploadPayload.owner, 'user-123');
-    assert.strictEqual(firstUploadPayload.originalName, 'a.txt');
-    assert.strictEqual(Object.hasOwn(firstUploadPayload, 'storedName'), false);
 
     const secondUploadResponse = await uploadDocument(context.baseUrl, 'user-123', 'segundo', 'b.txt');
     const secondUploadPayload = await secondUploadResponse.json();
+    assert.strictEqual(firstUploadResponse.status, 201);
     assert.strictEqual(secondUploadResponse.status, 201);
 
     await uploadDocument(context.baseUrl, 'other-user', 'terceiro', 'c.txt');
@@ -107,9 +120,21 @@ test('fluxo principal de upload, listagem por owner e download funciona', async 
     assert.strictEqual(Array.isArray(listPayload.documents), true);
     assert.strictEqual(listPayload.documents[0].id, secondUploadPayload.id);
     assert.strictEqual(listPayload.documents[1].id, firstUploadPayload.id);
+  } finally {
+    await context.close();
+  }
+});
+
+test('GET /documents/:id/download baixa documento do owner correto', async () => {
+  const context = await createTestServer();
+
+  try {
+    const uploadResponse = await uploadDocument(context.baseUrl, 'user-123', 'segundo', 'b.txt');
+    const uploaded = await uploadResponse.json();
+    assert.strictEqual(uploadResponse.status, 201);
 
     const downloadResponse = await fetch(
-      `${context.baseUrl}/documents/${secondUploadPayload.id}/download`,
+      `${context.baseUrl}/documents/${uploaded.id}/download`,
       {
         headers: { 'x-user-id': 'user-123' },
       }
